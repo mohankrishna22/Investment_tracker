@@ -123,11 +123,11 @@ avoid it, and they cover different failure modes:
 | | Covers | Fails when |
 | --- | --- | --- |
 | **Local scheduler** (launchd, daily 12:30) | GitHub disabling the workflow | the laptop is off or away |
-| **GitHub Action** (daily 06:40 UTC) | the laptop being away for weeks | 60 days pass with no push to the repo |
+| **GitHub Action** (daily 06:40 UTC) | the laptop being away for weeks | a run is missed or fails for weeks on end |
 
 Either alone is enough; together they only both lapse if you are away for weeks *and*
-have not pushed to the repository in two months. GitHub emails before it disables a
-schedule, and re-enabling is one click.
+the Action stops running. If GitHub ever does disable it, re-enabling is one click on
+the Actions tab.
 
 ### Local scheduler
 
@@ -186,8 +186,10 @@ Without them the job reports that there is nothing to ping and exits cleanly, so
 never shows up as a red failure. With them it fails loudly if the project stops
 answering, which reaches you as an email rather than as silence.
 
-Its one weakness is GitHub's rule that a repository with no pushes for 60 days has its
-scheduled workflows disabled. That is why the local scheduler exists alongside it.
+GitHub disables scheduled workflows in a repository with no commits for 60 days. To
+stay ahead of that, each run first re-enables its own workflow through the Actions API,
+which restarts that 60-day clock; this is why the workflow asks for `actions: write`.
+The local scheduler remains as a second, independent ping.
 
 **When a device is out of date.** Phones keep a tab alive for days, resuming it from
 memory rather than reloading, so a device can end up running an older build of the

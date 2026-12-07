@@ -4,8 +4,9 @@ name: Keep Supabase awake
 # cheap read a day resets that clock, so sync never goes cold.
 #
 # This is the fallback for the local scheduler in scripts/: it covers the weeks
-# the laptop is closed. The local one covers the case this cannot — GitHub
-# disables scheduled workflows in a repository with no pushes for 60 days.
+# the laptop is closed. GitHub disables scheduled workflows in a repository with
+# no commits for 60 days, so the job re-enables itself on every run. Doing that
+# to an active workflow restarts GitHub's 60-day clock.
 on:
   schedule:
     # 06:40 UTC daily. An off-the-hour minute avoids GitHub's busiest slots,
@@ -13,10 +14,23 @@ on:
     - cron: '40 6 * * *'
   workflow_dispatch:
 
+# Only what the re-enable step needs.
+permissions:
+  actions: write
+
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
+      - name: Keep this workflow from being disabled
+        # Runs before the ping so a failed ping cannot skip it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT \
+            "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"
+          echo "Workflow re-enabled; GitHub's 60-day inactivity clock restarts."
+
       - name: Ping the project
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
